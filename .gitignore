@@ -1,0 +1,10 @@
+# Never commit these: they hold your IDs, secrets and runtime state.
+allowlist.json
+profile.json
+config.json
+engine.env
+secrets/
+state/
+logs/
+*.bak*
+__pycache__/

@@ -1,0 +1,22 @@
+{
+  "_comment": "Where Perry may send messages itself. Only you edit this file; Perry's guard reads it and Perry cannot change it.",
+  "owner": "U0OWNER0001",
+  "self_dm": "D0SELFDM001",
+  "channels": {
+    "C0REVIEWS01": "#your-review-channel",
+    "C0DESK00001": "#perry-desk (your private desk)"
+  },
+  "allow_direct_messages": true,
+  "dm_people": {
+    "_comment": "1:1 DMs Perry may answer: devs, QAs, BAs. Anyone else gets an unsent draft.",
+    "devs": {
+      "U0TEAMMATE1": "Teammate One - Software Engineer"
+    },
+    "qas": {
+      "U0QA0000001": "QA One - QA Engineer"
+    },
+    "bas": {
+      "U0BA0000001": "BA One - Business Analyst"
+    }
+  }
+}

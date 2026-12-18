@@ -1,0 +1,16 @@
+[Unit]
+Description=Agent Perry engine (watcher, queue, workers; based on Agent Binod)
+After=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.perry-agent/engine.env
+WorkingDirectory=%h/dev/repos/your-monorepo
+ExecStart=%h/.perry-agent/perry-engine-up
+Restart=always
+RestartSec=30
+# Workers run in their own process groups and outlive a watcher restart; the watcher adopts them.
+KillMode=process
+
+[Install]
+WantedBy=default.target

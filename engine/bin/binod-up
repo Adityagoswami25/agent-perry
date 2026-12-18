@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Start Agent Perry's watcher in a detached tmux session named "binod" (idempotent).
+#   binod-up           start if not running
+#   binod-up --hold    start, then stay attached (sleep forever) so the process that
+#                      launched it (e.g. a Windows logon script running wsl.exe) keeps
+#                      the WSL VM alive even without vmIdleTimeout=-1
+#   binod-up --stop    stop the watcher (running jobs are resumed on the next start)
+# Machine-specific PATH etc. go in ~/.config/binod/env (sourced if present).
+set -uo pipefail
+HERE="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[ -f "$HOME/.config/binod/env" ] && . "$HOME/.config/binod/env"
+STATE="${BINOD_STATE:-$HOME/.local/state/binod}"; mkdir -p "$STATE/logs"
+if [ "${1:-}" = "--stop" ]; then tmux kill-session -t binod 2>/dev/null && echo stopped; exit 0; fi
+if tmux has-session -t binod 2>/dev/null; then
+  echo "binod already running (tmux attach -t binod)"
+else
+  tmux new-session -d -s binod -n watch \
+    "while true; do python3 '$HERE/binod.py' watch 2>>'$STATE/logs/watch.err'; echo \"\$(date -Is) watcher exited; restarting in 30s\" >>'$STATE/logs/watch.err'; sleep 30; done"
+  echo "binod started (tmux attach -t binod)"
+fi
+[ "${1:-}" = "--hold" ] && exec sleep infinity
+exit 0

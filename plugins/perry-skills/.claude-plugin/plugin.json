@@ -1,0 +1,6 @@
+{
+  "name": "perry-skills",
+  "description": "Vetted third-party skills for Agent Perry's jobs only (pinned copies, reviewed before each update)",
+  "version": "0.1.0",
+  "author": {"name": "Agent Perry"}
+}

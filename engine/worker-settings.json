@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [{"type": "command", "command": "python3 \"$BINOD_HOOKS/guard.py\"", "timeout": 10}]
+      }
+    ]
+  }
+}

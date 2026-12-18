@@ -1,0 +1,43 @@
+{
+  "label": "Agent Perry",
+  "owner_name": "Your Name",
+  "gitlab_username": "your-gitlab-user",
+  "slack_user_id": "U0OWNER0001",
+  "slack_desk_channel_id": "C0DESK00001",
+  "claude_bin": "~/.local/bin/claude",
+  "claude_args": [
+    "--plugin-dir",
+    "~/path/to/your/claude-plugins/"
+  ],
+  "work_dir": "~/dev/repos/your-monorepo",
+  "control_canvas_id": "F0YOURCANVAS",
+  "notify": {
+    "webhook_cmd": [
+      "sh",
+      "-c",
+      "cat ~/.perry-agent/secrets/desk_webhook 2>/dev/null"
+    ],
+    "script": "skills/agent-alerts/scripts/notify.py"
+  },
+  "slack_allowlist_path_cmd": null,
+  "disclosure": {
+    "marker": "Agent Perry",
+    "markdown": "![Agent Perry](/uploads/<upload-id>/agent-perry.jpg){width=20 height=20} _Sent by Agent Perry, the owner’s AI assistant. This message has not been personally reviewed by the owner, who may step in to clarify or respond as needed._",
+    "slack": ":agent-perry: _[auto-reply from Agent Perry, the owner's agent. the owner will jump in if needed]_"
+  },
+  "scan_tools": [
+    "ToolSearch",
+    "mcp__claude_ai_Slack__slack_read_channel",
+    "mcp__claude_ai_Slack__slack_read_thread",
+    "mcp__claude_ai_Slack__slack_search_public_and_private",
+    "mcp__claude_ai_Slack__slack_read_user_profile",
+    "mcp__claude_ai_Slack__slack_read_canvas",
+    "mcp__claude_ai_Slack__slack_send_message",
+    "mcp__plugin_pegasus_pei_jira__search_issues",
+    "mcp__plugin_pegasus_pei_jira__get_comments"
+  ],
+  "workflow_prompts": {
+    "ship-it": "/pegasus:ship-it {target}\n\nthe owner asked for this from the agent desk: \"{text}\". Run it to an open MR with QA evidence, following his memories exactly (branch naming feature/<KEY>/<slug>, version bump rules, type-check before push, the seven MR reviewers, squash on merge, assign to your-gitlab-user, no QA evidence on the Jira story, never touch qa-workspace). This workflow is set to approve: do all the local work (worktree, implementation, commits, checks), then finish needs_approval before the first push, MR creation or post, listing exactly what will be pushed and posted. After approval, push, create the MR, and leave the review request as an UNSENT Slack draft for the owner.",
+    "mr-review": "/mr-review {target}\n\nPost the review on the MR (standing preference). Why this review: {text}\n\nPerry rules for this review (the owner's; they override the skill where they differ):\n1. First check the MR is still open (glab mr view). If it is merged or closed, post nothing anywhere and finish done: \"skipped, MR not open\".\n2. Re-review: if Perry already reviewed this MR (its earlier notes start with the Agent Perry line), review only the commits since the commit named in its last summary note, and don't repeat open findings. NEVER reply in a thread where the last note is Perry's own (no replying to yourself). ONE exception (the owner, 2026-12-17): on a re-review, check every open thread Perry started against the new head. If the code now fixes it (a \"changed this line\" system note counts as no reply), verify the fix in the code, then reply in that thread \"**Accepted:** fixed in `<short sha>`: <one line on how>\" and resolve it with perry_post.py resolve. Do this even if Perry's note is the last one. If it is not fixed: when the author replied in the thread, answer them there (explain what still doesn't hold); when nobody replied, don't post in the thread (no self-replies), but list it in the re-review summary note under \"Still not fixed\" with the thread link and one line on what is missing, and say the same in the Slack reply. Every re-review summary must state, for each earlier Perry thread: resolved (fixed) or still not fixed. If new commits change one of Perry's earlier points (e.g. a Nit is now a failing test), open a NEW inline thread on that line with the new label, starting \"Follow-up to the earlier Nit on this line:\", and leave the old thread as it is. Reply in each Perry thread the author answered: check their argument against the code; if it holds, reply \"Accepted: <why, file:line>\" and resolve that thread with `python3 ~/.perry-agent/perry_post.py resolve <iid> <discussion_id>`; if not, reply with what still doesn't hold and leave it open.\n3. If the job text is an update from someone (new commits, merged main, fixed CI/Sonar), check each claim against GitLab (pipeline, Sonar check, version vs main, open threads) and include the results in the thread reply.\n4. Node checks: the main clone has no node_modules. Borrow them read-only from ~/.perry-agent/wt/fix (symlink node_modules, plus nested apps/*/node_modules and packages/*/node_modules) so jest and tsc can run; remove the symlinks before cleanup. Never install anything.\n5. Posting: post with the skill's gitlab_review.py (it adds the Agent Perry line). Every point that has a changed line goes INLINE, one thread per point. Label each comment by severity: Blocker/High -> **Blocking:**, Medium -> **Should fix:**, Low/Nit -> **Nit:**. Points with no line go in the summary note.\n6. Slack: review-request thread: {permalink}. If that is empty, search Slack for this MR's URL or !IID in {review_channels} and take the newest top-level message asking for a review of it. Reply in that thread with slack_send_message (thread_ts set). Start with this line on its own:\n:agent-perry: _[auto-reply from Agent Perry, the owner's agent. the owner will jump in if needed]_\nthen a blank line, @mention the requester (<@their id>), the verdict, counts by label, the top one or two points, and the MR link. (You already reacted with agent-perry when you started; don't react again.) If the guard denies the send, leave an unsent draft instead. Never message the owner's self-DM.\n7. If the verdict is approve-ready (no Blocking or Should fix, and the pipeline on the reviewed commit passed), start the summary with \"Approve-ready:\". Perry never approves or merges.\n8. Read ~/.perry-agent/state/lessons.md first and follow it. Append one dated line there if something went wrong or a finding proved false.\n"
+  }
+}
