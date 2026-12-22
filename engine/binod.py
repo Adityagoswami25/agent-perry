@@ -440,6 +440,16 @@ def gitlab_tick(con, prof, cfg) -> int:
         if open_ids:
             events.append(("mr-comments", mr["web_url"], f"comments:{mr['web_url']}:{max(open_ids)}",
                            {"title": mr["title"], "open_threads": len(open_ids)}))
+        # Perry 2026-12-21 (the owner): a failed SonarQube quality gate on my MR is work to fix, like a failed pipeline.
+        # Sonar posts (and edits) one bot note per app; key on the note id + its last update so each new analysis counts.
+        for d in discs:
+            for n in d.get("notes", []):
+                body = n.get("body") or ""
+                if "bot" in ((n.get("author") or {}).get("username") or "").lower() and "SonarQube" in body \
+                        and "Quality Gate failed" in body:
+                    events.append(("mr-comments", mr["web_url"], f"sonar:{mr['web_url']}:{n['id']}:{n.get('updated_at')}",
+                                   {"title": mr["title"], "text": "The SonarQube quality gate failed on this MR. Fix the new "
+                                    "Sonar issues (see the Sonar section of your instructions), plus any open review threads."}))
         if cfg["gitlab"].get("skip_drafts", True) and (mr.get("draft") or mr.get("work_in_progress")):
             continue  # Perry: drafts are handled too when "Skip draft MRs" is no (the owner, 2026-12-17)
         # 2b. Main moved on and the MR now conflicts (often the version bump).
@@ -781,7 +791,9 @@ DESK_RE = re.compile(r"^\s*(approve|go|play|reject|no|run|pause|resume|status|mo
 
 
 def handle_command(con, prof, cfg, text: str, payload: dict, source: str) -> None:
-    text = (text or "").strip().lstrip("!").strip()  # Perry: old "!pause" habit still works
+    # Perry: the desk reader sometimes returns Slack text quoted ("> play 129") or in backticks; strip those.
+    text = re.sub(r"^(?:\s*(?:&gt;|>)+\s*)+", "", (text or "").strip()).strip().strip("`*_").strip()
+    text = text.lstrip("!").strip()  # Perry: old "!pause" habit still works
     m = DESK_RE.match(text)
     verb, rest = (m.group(1).lower(), m.group(2).strip()) if m else ("", text)
     num = re.match(r"#?(\d+)\b", rest)
@@ -1356,6 +1368,15 @@ def watch() -> None:
             phase("auth", lambda: auth_check(con, prof), 6 * 3600)
         if t >= nxt["gitlab"] and not cfg.get("paused"):
             phase("gitlab", lambda: gitlab_tick(con, prof, cfg), cfg.get("gitlab_interval_min", 3) * 60)
+        # Watchdog (2026-12-21): after a wake-up the Slack check once stopped being scheduled. If no check has
+        # finished for 15+ min in work hours and the next one is still far off, run it now.
+        try:
+            ls = dt.datetime.fromisoformat(meta_get(con, "last_scan") or iso()).timestamp()
+        except Exception:  # noqa: BLE001
+            ls = t
+        if work and t - ls > 900 and nxt["scan"] > t + 60:
+            log(f"scan watchdog: last Slack check {int((t - ls) // 60)} min ago; running it now")
+            nxt["scan"] = 0.0
         if t >= nxt["scan"]:
             phase("scan", lambda: scan(con, prof, cfg), (cfg.get("scan_interval_min", 5) if work else cfg.get("scan_interval_off_hours_min", 30)) * 60)
         for name, fn in (("other", lambda: due_reminders(con, prof)), ("other", lambda: weekly_review_due(con, prof, cfg)),
