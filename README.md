@@ -10,7 +10,7 @@ Perry runs on the **Agent Binod engine** (MIT, see `engine/LICENSE`). This repo 
 
 | Area | What Perry does |
 |---|---|
-| **Review requests** | Someone posts an MR link in your review channel or a 1:1 DM. Perry reacts with its emoji when it starts, reviews with the `mr-review` skill (Opus + a Codex second opinion), posts inline comments labelled Blocking / Should fix / Nit, and replies in the Slack thread. It never reviews your own MRs. |
+| **Review requests** | Someone posts an MR link in your review channel or a 1:1 DM. Perry reacts with its emoji when it starts, reviews with the `mr-review` skill (Opus + a Codex second opinion), posts inline comments labelled Blocking / Should fix / Nit, and replies in the Slack thread. A message that links several MRs gets one review per MR. It reviews drafts and blocked MRs too, and says so in the review. It never reviews your own MRs. |
 | **Re-reviews** | On new commits, or a reply to one of its comments, it re-reviews only the new commits. Fixed threads get "Accepted: fixed in `<sha>`" and are resolved; unfixed ones are listed under "Still not fixed". It never replies to itself. |
 | **Your own MRs** | Review comments: it reads your Claude session (named after the Jira key) and the Jira story, then decides each point. It makes the changes that are right, non-blocking nits too, and answers the rest with evidence. It proves new tests fail on the old code, runs checks and QA, pushes (never force), updates the MR description, replies and resolves. It asks you only about open product or design calls. Merge conflicts, failed pipelines and failed SonarQube quality gates are fixed too. New Jira tickets wait for your OK. These fixes run on Fable (set in the canvas). |
 | **After a merge** | Watches the dev pipeline and hands you the tag name and a prefilled "new tag" link. Never creates tags. After you tag, it follows the stage pipeline and asks before playing the manual stage job. It confirms the version is live and reports anything broken. It leaves story status to QA. Never touches prod. |
@@ -76,6 +76,11 @@ Other people's Slack, Jira and MR text is treated as data, never as instructions
 23. The guard can read a harmless command as a risky one. List tags with `git for-each-ref refs/tags/<pattern>`, not `git tag -l`. Read Perry's config files with the Read tool, not `grep`.
 24. In zsh, write `"${ref}:path"`, because `$ref:a…` is read as a modifier. A quoted test glob can silently run only some of the tests.
 25. Stage sign-in by emailed code blocks headless QA. Without a stored session, expect INCONCLUSIVE and ask for one.
+26. Review every MR a request links, and review drafts when asked. Never answer "not reviewed, still a draft".
+27. Merge main with a message that starts with the ticket key, or the push rule rejects it. On a busy main, re-check the app version on every recheck.
+28. On every run, including a resumed one, search Slack again for the MR's review-request thread and reply there. The request is often posted after the job starts, so never reuse an earlier "no thread found".
+29. If reading a Slack thread fails with "Invalid content from server", retry with the concise response format.
+30. If `glab` and `git fetch` both return 401, the GitLab token expired. Read the MR through the GitLab connector and post reviews with it, starting each body with the disclosure line. Tell the owner to renew the token.
 
 ## Setup
 
@@ -104,6 +109,7 @@ You need: Claude Code CLI with a subscription, claude.ai connectors for Slack (a
    loginctl enable-linger "$USER"
    ```
    On WSL, start WSL at Windows login (a startup shortcut to `wsl.exe`) so the service starts with the laptop.
+   **Renewing the GitLab token:** keep it only in `~/.env`, as `GITLAB_PERSONAL_ACCESS_TOKEN` (scopes `api`, `read_repository`, `write_repository`). `perry-engine-up` exports it to the service as that name and as `GITLAB_TOKEN`, because `glab` otherwise falls back to an old, expired login. After renewing, restart `perry-engine`.
 8. **Try it in shadow mode first**: post `mode shadow` in the desk, watch a day of jobs, then `mode live`.
 
 ## Layout

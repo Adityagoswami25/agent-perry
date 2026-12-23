@@ -725,8 +725,16 @@ def handle_item(con, prof, cfg, it: dict) -> None:
     elif kind == "review_request" and it.get("mr_url"):
         if not payload.get("thread_ts"):
             payload["thread_ts"] = payload.get("ts")
-        enqueue(con, prof, cfg, "mr-review", it["mr_url"].split("#")[0].rstrip("/"), key=f"review-slack:{it['mr_url']}",
-                source="slack", payload=payload)
+        # Perry (2026-12-22, Jane's !1154 + a real MR in one post): one review job per MR linked in the message,
+        # not just the first one the scan picked.
+        urls = [it["mr_url"]] + MR_URL_RE.findall(it.get("text") or "")
+        done = set()
+        for u in urls:
+            u = u.split("#")[0].rstrip("/")
+            if u in done:
+                continue
+            done.add(u)
+            enqueue(con, prof, cfg, "mr-review", u, key=f"review-slack:{u}", source="slack", payload=payload)
     elif kind in ("dm", "mention", "jira_mention"):
         watched = {c["id"] for c in cfg.get("watch_channels", []) if c.get("purpose") in ("questions", "all")}
         uid = it.get("from_id") or ""

@@ -2,4 +2,6 @@
 # Start Perry's engine watcher (run by systemd: perry-engine.service). Loads only the GitLab token from ~/.env
 # (git push/fetch's credential helper needs it), then runs the watcher in the foreground.
 export GITLAB_PERSONAL_ACCESS_TOKEN="$(zsh -fc 'source ~/.env >/dev/null 2>&1; print -r -- ${GITLAB_PERSONAL_ACCESS_TOKEN:-}')"
+# glab reads GITLAB_TOKEN; without it, it falls back to the old glab login in ~/.config/glab-cli, which expired (2026-12-23).
+export GITLAB_TOKEN="$GITLAB_PERSONAL_ACCESS_TOKEN"
 exec python3 "$HOME/.perry-agent/engine/binod.py" watch
